@@ -1,0 +1,30 @@
+name: Respaldo Automatico BD IMPULSA A365
+
+on:
+  schedule:
+    # Se ejecuta todos los dias a las 02:00 a. m. hora Peru (07:00 UTC)
+    - cron: '0 7 * * *'
+  workflow_dispatch: # Permite ejecucion manual para pruebas y simulacros
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar cliente PostgreSQL (pg_dump)
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Ejecutar script de respaldo
+        env:
+          # Credencial protegida en GitHub Secrets (nunca escrita en el script)
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/backup_bd_a365.sh
+
+      - name: Guardar respaldo fuera del servidor principal (Regla 3-2-1)
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-a365-${{ github.run_id }}
+          path: respaldos/*.sql.gz
+          retention-days: 7
